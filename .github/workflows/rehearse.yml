@@ -1,0 +1,44 @@
+name: Rehearse migrations
+
+on:
+  pull_request:
+    paths: ["alembic/**", "app/**", "db/**", "guard.py", "requirements.txt"]
+
+jobs:
+  rehearse:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.base_ref }}
+          path: base
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Build the database as it is today, with a few rows
+        working-directory: base
+        run: |
+          alembic upgrade head
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/2_rows.sql
+
+      - name: Apply what this pull request adds
+        run: |
+          python guard.py || echo "::warning::This migration will wait for a person"
+          alembic upgrade head
+          alembic check
+
+      - run: python -m pytest tests

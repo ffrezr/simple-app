@@ -1,4 +1,7 @@
 fastapi
 uvicorn
-sqlalchemy
-alembic 
+sqlalchemy>=2.1
+alembic
+psycopg[binary]
+pglast
+pytest

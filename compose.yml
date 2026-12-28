@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: production
+    ports:
+      - "5433:5432"
+    volumes:
+      # PostgreSQL runs these files once, the first time it starts
+      - ./db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Through the network, because the socket already answers while those files are running
+      test: pg_isready -h localhost -U postgres
+      interval: 1s
+      retries: 30

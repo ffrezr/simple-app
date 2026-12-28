@@ -1,5 +1,4 @@
 from sqlalchemy import Column, Integer, String, DateTime, Boolean, Date
-from sqlalchemy.ext.declarative import declarative_base
 from datetime import datetime, timezone
 from ..database import Base
 
@@ -12,7 +11,7 @@ class User(Base):
     full_name = Column(String, nullable=True)
     phone_number = Column(String, nullable=True)
     date_of_birth = Column(Date, nullable=True)
-    role = Column(String, default="user", nullable=False)
+    role = Column(String, default="user", server_default="user", nullable=False)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc)) 
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))

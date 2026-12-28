@@ -1,6 +1,6 @@
 # Simple User Management API
 
-A FastAPI-based REST API for user management with SQLAlchemy ORM, Alembic migrations, and SQLite database.
+A FastAPI-based REST API for user management with SQLAlchemy ORM and Alembic migrations. It uses SQLite on your computer and PostgreSQL in production.
 
 ## Features
 
@@ -44,6 +44,11 @@ simple-app/
 │   ├── env.py             # Alembic environment
 │   └── script.py.mako     # Migration template
 ├── alembic.ini            # Alembic configuration
+├── compose.yml            # A PostgreSQL database to practice with
+├── db/                    # Its tables and a few rows
+├── guard.py               # Stops the migrations that do more than add things
+├── tests/                 # Tests of guard.py
+├── .github/workflows/     # rehearse.yml, deploy.yml and drift.yml
 ├── app.db                 # SQLite database file
 ├── requirements.txt       # Python dependencies
 └── test.http             # HTTP test requests
@@ -110,6 +115,44 @@ alembic downgrade base
 
 - **Initial Migration**: Created users table with basic fields
 - **Latest Migration**: Added phone_number, date_of_birth, and role fields
+
+## Migrations in Production
+
+This branch is the code of the post *Schema Migrations in Production*. It takes the same two migrations to a PostgreSQL database that already has users.
+
+| File | What it does |
+| --- | --- |
+| `compose.yml` and `db/` | A "production" database to practice with. It was made without Alembic, has three users, and is missing one index |
+| `guard.py` | Reads the pending migrations and stops if they do more than add things |
+| `rehearse.yml` | On each pull request, applies the migration to a database like today's, with rows |
+| `deploy.yml` | After the merge, runs the guard, makes a backup, applies the migration, and compares the result with the models |
+| `drift.yml` | Compares production with the models every day |
+
+### Try It
+
+```bash
+docker compose up -d --wait
+pip install -r requirements.txt
+
+# Rehearse on a copy, never on production
+docker compose exec db createdb -U postgres -T production copy
+export DATABASE_URL=postgresql://postgres:postgres@localhost:5433/copy
+
+alembic stamp 7332f5e0bc6e   # this database already has the first migration
+python guard.py              # reads what is pending
+alembic upgrade head         # applies it
+alembic check                # finds the missing index
+```
+
+In PowerShell, the variable is set with `$env:DATABASE_URL = "postgresql://postgres:postgres@localhost:5433/copy"`.
+
+### Use the Workflows in Your Project
+
+1. Merge `db/2_rows.sql` before `rehearse.yml`. The rehearsal starts from the main branch, so the rows have to be there.
+2. Save the address of your database as a repository secret called `PRODUCTION_DATABASE_URL`.
+3. If the repository is public, send the backup somewhere else. Anyone with a GitHub account can download the artifacts of a public repository.
+
+GitHub only runs `deploy.yml` and `drift.yml` from the main branch.
 
 ## API Documentation
 
@@ -288,7 +331,7 @@ The API includes proper error handling for:
 
 ### Production Considerations
 
-- Use PostgreSQL instead of SQLite for production
+- Use PostgreSQL instead of SQLite for production, through `DATABASE_URL`
 - Configure proper database connection pooling
 - Set up environment variables for sensitive data
 - Enable HTTPS
