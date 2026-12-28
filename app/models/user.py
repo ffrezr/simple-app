@@ -11,6 +11,7 @@ class User(Base):
     full_name = Column(String, nullable=True)
     phone_number = Column(String, nullable=True)
     date_of_birth = Column(Date, nullable=True)
+    city = Column(String, nullable=True)
     role = Column(String, default="user", server_default="user", nullable=False)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
