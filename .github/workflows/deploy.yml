@@ -1,0 +1,41 @@
+name: Deploy migrations
+
+on:
+  push:
+    branches: [main]
+    paths: ["alembic/versions/**"]
+  workflow_dispatch:
+    inputs:
+      allow_destructive:
+        description: Also apply what drops or changes data
+        type: boolean
+
+concurrency: production
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: pip install -r requirements.txt
+
+      - name: Stop if a migration does more than add
+        run: python guard.py
+        env:
+          ALLOW_DESTRUCTIVE: ${{ inputs.allow_destructive }}
+
+      # In a public repository, anyone with a GitHub account can download this file
+      - name: Back up production
+        run: docker run --rm -e DATABASE_URL postgres:17 sh -c 'pg_dump -Fc "$DATABASE_URL"' > before.dump
+      - uses: actions/upload-artifact@v7
+        with:
+          name: before-${{ github.sha }}
+          path: before.dump
+
+      - run: alembic upgrade head
+      - run: alembic check

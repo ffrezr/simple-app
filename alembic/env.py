@@ -16,8 +16,11 @@ if config.config_file_name is not None:
 
 # add your model's MetaData object here
 # for 'autogenerate' support
-from app.database import Base
+from app.database import DATABASE_URL, Base
 target_metadata = Base.metadata
+
+# The app and Alembic always talk to the same database. In this file a % is special, so it's doubled
+config.set_main_option("sqlalchemy.url", DATABASE_URL.replace("%", "%%"))
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
