@@ -13,6 +13,7 @@ class User(Base):
     date_of_birth = Column(Date, nullable=True)
     city = Column(String, nullable=True)
     role = Column(String, default="user", server_default="user", nullable=False)
+    language = Column(String, default="en", nullable=False)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
